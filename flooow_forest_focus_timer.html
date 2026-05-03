@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Space+Mono:wght@400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #050d08;
+    color: #e8f5ee;
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  canvas#bg {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    padding: 2rem 1rem 0.5rem;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.8rem;
+    letter-spacing: 0.18em;
+    color: #4ded8a;
+    text-shadow: 0 0 32px rgba(77,237,138,0.35);
+  }
+  .tagline {
+    font-size: 0.65rem;
+    letter-spacing: 0.22em;
+    color: #3a6b4a;
+    margin-top: 0.2rem;
+    text-transform: uppercase;
+  }
+
+  /* NAV */
+  .nav {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem;
+  }
+  .nav-btn {
+    background: transparent;
+    border: 1px solid rgba(77,237,138,0.15);
+    color: #3a6b4a;
+    padding: 0.4rem 1.1rem;
+    border-radius: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    border-color: rgba(77,237,138,0.5);
+    color: #4ded8a;
+    background: rgba(77,237,138,0.07);
+    box-shadow: 0 0 16px rgba(77,237,138,0.12);
+  }
+
+  /* VIEWS */
+  .view { display: none; padding: 0 1rem 3rem; }
+  .view.active { display: block; }
+
+  /* TIMER VIEW */
+  .timer-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding-top: 0.5rem;
+  }
+
+  /* DURATION SELECTOR */
+  .duration-pills {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .pill {
+    background: rgba(77,237,138,0.05);
+    border: 1px solid rgba(77,237,138,0.15);
+    color: #4a8a60;
+    padding: 0.35rem 0.9rem;
+    border-radius: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .pill:hover { border-color: rgba(77,237,138,0.4); color: #4ded8a; }
+  .pill.active {
+    background: rgba(77,237,138,0.12);
+    border-color: rgba(77,237,138,0.6);
+    color: #4ded8a;
+    box-shadow: 0 0 12px rgba(77,237,138,0.18);
+  }
+
+  /* CLOCK */
+  .clock-wrap {
+    position: relative;
+    width: 240px; height: 240px;
+  }
+  .clock-svg { width: 100%; height: 100%; }
+  .clock-time {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .time-display {
+    font-family: 'DM Serif Display', serif;
+    font-size: 3.2rem;
+    color: #e8f5ee;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .time-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    color: #3a6b4a;
+    margin-top: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+  .btn-main {
+    background: rgba(77,237,138,0.1);
+    border: 1px solid rgba(77,237,138,0.4);
+    color: #4ded8a;
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+    box-shadow: 0 0 20px rgba(77,237,138,0.1);
+  }
+  .btn-main:hover {
+    background: rgba(77,237,138,0.18);
+    box-shadow: 0 0 32px rgba(77,237,138,0.25);
+    transform: scale(1.04);
+  }
+  .btn-main.running {
+    border-color: rgba(77,237,138,0.7);
+    animation: pulseGlow 2.5s ease-in-out infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 20px rgba(77,237,138,0.15); }
+    50% { box-shadow: 0 0 40px rgba(77,237,138,0.35), 0 0 80px rgba(77,237,138,0.1); }
+  }
+  .btn-small {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #3a6b4a;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .btn-small:hover { border-color: rgba(255,255,255,0.2); color: #7ecf9f; }
+
+  /* Mode badge */
+  .mode-badge {
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+    padding: 0.25rem 0.8rem;
+    border-radius: 12px;
+    text-transform: uppercase;
+    border: 1px solid;
+    transition: all 0.5s;
+  }
+  .mode-badge.focus {
+    background: rgba(77,237,138,0.06);
+    border-color: rgba(77,237,138,0.2);
+    color: #4ded8a;
+  }
+  .mode-badge.break {
+    background: rgba(100,170,255,0.06);
+    border-color: rgba(100,170,255,0.2);
+    color: #7db8f7;
+  }
+
+  /* Glass panel */
+  .glass {
+    background: rgba(10,26,16,0.6);
+    border: 1px solid rgba(77,237,138,0.1);
+    border-radius: 16px;
+    backdrop-filter: blur(12px);
+    padding: 1.2rem 1.5rem;
+  }
+
+  /* BREAK TIPS */
+  .tips-wrap {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .tips-header {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: #3a6b4a;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+  .tip-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    background: rgba(77,237,138,0.04);
+    border: 1px solid rgba(77,237,138,0.08);
+    transition: opacity 0.5s;
+  }
+  .tip-icon { font-size: 1.4rem; min-width: 2rem; text-align: center; }
+  .tip-text { font-size: 0.75rem; color: #7ecf9f; line-height: 1.5; letter-spacing: 0.02em; }
+
+  /* MOTIVATION */
+  .motivation {
+    max-width: 400px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .mot-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+  .mot-msg {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    color: #c8f0d8;
+    line-height: 1.4;
+    margin-bottom: 0.5rem;
+  }
+  .mot-sub { font-size: 0.65rem; color: #3a6b4a; letter-spacing: 0.12em; }
+  .forest-bar {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 1.2rem;
+    flex-wrap: wrap;
+  }
+  .tree { font-size: 1.2rem; filter: grayscale(0.5); transition: all 0.5s; }
+  .tree.grown { filter: none; }
+
+  /* STATS VIEW */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    max-width: 520px;
+    margin: 0 auto 1.5rem;
+  }
+  .stat-card {
+    background: rgba(10,26,16,0.7);
+    border: 1px solid rgba(77,237,138,0.1);
+    border-radius: 12px;
+    padding: 1.1rem;
+  }
+  .stat-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.18em;
+    color: #3a6b4a;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+  .stat-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    color: #4ded8a;
+    line-height: 1;
+  }
+  .stat-unit { font-size: 0.7rem; color: #3a6b4a; margin-left: 4px; font-family: 'Space Mono'; }
+
+  /* Bar chart */
+  .chart-wrap { max-width: 520px; margin: 0 auto; }
+  .chart-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.18em;
+    color: #3a6b4a;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 90px;
+  }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .bar-fill {
+    width: 100%;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(to top, rgba(77,237,138,0.25), rgba(77,237,138,0.6));
+    border: 1px solid rgba(77,237,138,0.3);
+    transition: height 0.8s ease;
+    min-height: 2px;
+  }
+  .bar-day { font-size: 0.55rem; color: #2a4a36; letter-spacing: 0.1em; }
+
+  /* Motivational section on timer */
+  .mot-inline {
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    padding: 1rem;
+    background: rgba(77,237,138,0.04);
+    border: 1px solid rgba(77,237,138,0.1);
+    border-radius: 12px;
+    animation: fadeIn 0.6s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Pulse ring on clock */
+  .pulse-ring {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 1px solid rgba(77,237,138,0.12);
+    animation: ringPulse 3s ease-in-out infinite;
+  }
+  @keyframes ringPulse {
+    0%, 100% { transform: scale(1); opacity: 0.4; }
+    50% { transform: scale(1.04); opacity: 0.15; }
+  }
+
+  /* Section spacer */
+  .sep { height: 1px; background: rgba(77,237,138,0.06); margin: 1.2rem auto; max-width: 520px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 1.5rem; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(10,26,16,0.95);
+    border: 1px solid rgba(77,237,138,0.35);
+    color: #4ded8a;
+    padding: 0.6rem 1.4rem;
+    border-radius: 24px;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    z-index: 999;
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+    box-shadow: 0 0 24px rgba(77,237,138,0.15);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<div class="app">
+  <div class="header">
+    <div class="logo">FLOOOW</div>
+    <div class="tagline">grow your focus · one session at a time</div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showView('timer')">Timer</button>
+    <button class="nav-btn" onclick="showView('stats')">Stats</button>
+  </nav>
+
+  <!-- TIMER VIEW -->
+  <div id="view-timer" class="view active">
+    <div class="timer-section">
+
+      <div class="duration-pills">
+        <div class="pill" onclick="setDuration(10, this)">10 min</div>
+        <div class="pill active" onclick="setDuration(25, this)">25 min</div>
+        <div class="pill" onclick="setDuration(50, this)">50 min</div>
+        <div class="pill" onclick="setDuration(90, this)">90 min</div>
+      </div>
+
+      <div class="clock-wrap">
+        <div class="pulse-ring" id="pulseRing"></div>
+        <svg class="clock-svg" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(77,237,138,0.07)" stroke-width="6"/>
+          <circle id="progressArc" cx="100" cy="100" r="88" fill="none"
+            stroke="rgba(77,237,138,0.7)" stroke-width="3"
+            stroke-linecap="round"
+            stroke-dasharray="553" stroke-dashoffset="0"
+            transform="rotate(-90 100 100)"
+            style="filter: drop-shadow(0 0 6px rgba(77,237,138,0.5)); transition: stroke-dashoffset 1s linear;"/>
+        </svg>
+        <div class="clock-time">
+          <div class="time-display" id="timeDisplay">25:00</div>
+          <div class="time-label" id="sessionLabel">focus session</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-small" id="resetBtn" onclick="resetTimer()" title="Reset">↺</button>
+        <button class="btn-main" id="mainBtn" onclick="toggleTimer()">
+          <span id="btnIcon">▶</span>
+          <span id="btnText" style="font-size:0.55rem;letter-spacing:0.1em;">START</span>
+        </button>
+        <button class="btn-small" onclick="skipToBreak()" title="Skip to break" style="font-size:0.7rem;">⟩</button>
+      </div>
+
+      <div class="mode-badge focus" id="modeBadge">● Focus Mode</div>
+
+      <!-- Break tips (shown during break) -->
+      <div id="breakPanel" style="display:none; width:100%; max-width:420px;">
+        <div class="glass tips-wrap">
+          <div class="tips-header">Break time · relax & recharge</div>
+          <div class="tip-card" id="tipCard">
+            <div class="tip-icon" id="tipIcon">🌬️</div>
+            <div class="tip-text" id="tipText">Take deep breaths. Breathe in for 4 counts, hold for 4, out for 4.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Motivation (shown after session) -->
+      <div id="motivPanel" style="display:none; width:100%; max-width:420px;">
+        <div class="mot-inline">
+          <div class="mot-icon" id="motIcon">🌱</div>
+          <div class="mot-msg" id="motMsg">You planted a focus seed</div>
+          <div class="mot-sub" id="motSub">KEEP GROWING YOUR FOREST</div>
+          <div class="forest-bar" id="forestBar"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- STATS VIEW -->
+  <div id="view-stats" class="view">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Today's focus</div>
+        <div class="stat-value" id="todayFocus">0<span class="stat-unit">min</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Lifetime focus</div>
+        <div class="stat-value" id="lifetimeFocus">0<span class="stat-unit">min</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sessions done</div>
+        <div class="stat-value" id="sessionsCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Focus streak 🔥</div>
+        <div class="stat-value" id="streakCount">0<span class="stat-unit">days</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="chart-wrap glass">
+      <div class="chart-label">Weekly focus (minutes)</div>
+      <div class="bars" id="weekBars"></div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div style="max-width:520px; margin:0 auto;">
+      <div class="glass motivation">
+        <div class="mot-icon">🌳</div>
+        <div class="mot-msg" style="font-size:1rem;" id="statsMsg">Start focusing to grow your forest</div>
+        <div class="forest-bar" id="statsForest" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Session complete!</div>
+
+<script>
+// State
+let totalMins = 25, remaining = 25*60, running = false, interval = null;
+let mode = 'focus'; // focus | break
+let sessionsToday = 0, totalFocusMins = 0, todayFocusMins = 0, streak = 1;
+let weekData = [0,0,0,0,0,0,0];
+const BREAK_MINS = 5;
+const circumference = 2 * Math.PI * 88;
+
+const tips = [
+  {icon:'🌬️', text:'Take deep breaths. Breathe in for 4 counts, hold for 4, out for 4.'},
+  {icon:'🧘', text:'Stretch your body. Roll your shoulders and stretch your neck slowly.'},
+  {icon:'👀', text:'Look 20 feet away for 20 seconds to reduce eye strain.'},
+  {icon:'💧', text:'Drink a glass of water. Stay hydrated — your brain needs it.'},
+  {icon:'🚶', text:'Take a short walk. Even 2 minutes of movement helps.'},
+  {icon:'🌿', text:'Close your eyes. Rest your mind in the quiet for a moment.'},
+  {icon:'😌', text:'Relax your jaw and shoulders. Release any tension you\'re holding.'},
+];
+const motivations = [
+  {icon:'🌱', msg:'You planted a focus seed', sub:'KEEP GROWING YOUR FOREST'},
+  {icon:'🌿', msg:'Your focus is taking root', sub:'THE FOREST GROWS WITH DISCIPLINE'},
+  {icon:'🌲', msg:'Your FLOOOW forest is growing', sub:'ONE SESSION AT A TIME'},
+  {icon:'🌳', msg:'A strong tree stands tall', sub:'JUST LIKE YOUR DISCIPLINE'},
+  {icon:'🏡', msg:'Your forest becomes a sanctuary', sub:'BUILT BY YOUR FOCUS'},
+];
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function formatTime(secs) { return `${pad(Math.floor(secs/60))}:${pad(secs%60)}`; }
+
+function setDuration(mins, el) {
+  if (running) return;
+  totalMins = mins; remaining = mins * 60;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  updateDisplay();
+  updateArc();
+}
+
+function updateDisplay() {
+  document.getElementById('timeDisplay').textContent = formatTime(remaining);
+}
+
+function updateArc() {
+  const total = (mode === 'focus' ? totalMins : BREAK_MINS) * 60;
+  const progress = 1 - remaining / total;
+  const offset = circumference * progress;
+  document.getElementById('progressArc').style.strokeDashoffset = offset;
+}
+
+function toggleTimer() {
+  if (!running) startTimer(); else pauseTimer();
+}
+
+function startTimer() {
+  running = true;
+  document.getElementById('mainBtn').classList.add('running');
+  document.getElementById('btnIcon').textContent = '⏸';
+  document.getElementById('btnText').textContent = 'PAUSE';
+  document.getElementById('motivPanel').style.display = 'none';
+  document.getElementById('pulseRing').style.animationPlayState = 'running';
+  interval = setInterval(tick, 1000);
+}
+
+function pauseTimer() {
+  running = false;
+  clearInterval(interval);
+  document.getElementById('mainBtn').classList.remove('running');
+  document.getElementById('btnIcon').textContent = '▶';
+  document.getElementById('btnText').textContent = 'RESUME';
+}
+
+function resetTimer() {
+  clearInterval(interval);
+  running = false;
+  mode = 'focus';
+  remaining = totalMins * 60;
+  document.getElementById('mainBtn').classList.remove('running');
+  document.getElementById('btnIcon').textContent = '▶';
+  document.getElementById('btnText').textContent = 'START';
+  document.getElementById('modeBadge').textContent = '● Focus Mode';
+  document.getElementById('modeBadge').className = 'mode-badge focus';
+  document.getElementById('sessionLabel').textContent = 'focus session';
+  document.getElementById('breakPanel').style.display = 'none';
+  document.getElementById('motivPanel').style.display = 'none';
+  document.getElementById('progressArc').style.stroke = 'rgba(77,237,138,0.7)';
+  updateDisplay();
+  updateArc();
+}
+
+function tick() {
+  if (remaining > 0) {
+    remaining--;
+    if (mode === 'focus') {
+      todayFocusMins = Math.floor((totalMins * 60 - remaining) / 60);
+      totalFocusMins++;
+    }
+    updateDisplay();
+    updateArc();
+  } else {
+    clearInterval(interval);
+    running = false;
+    if (mode === 'focus') sessionComplete();
+    else breakComplete();
+  }
+}
+
+function sessionComplete() {
+  sessionsToday++;
+  weekData[6] += totalMins;
+  showToast('🌿 Focus session complete!');
+  mode = 'break';
+  remaining = BREAK_MINS * 60;
+  document.getElementById('modeBadge').textContent = '● Break Mode';
+  document.getElementById('modeBadge').className = 'mode-badge break';
+  document.getElementById('sessionLabel').textContent = 'break time';
+  document.getElementById('progressArc').style.stroke = 'rgba(100,170,255,0.6)';
+  document.getElementById('btnIcon').textContent = '▶';
+  document.getElementById('btnText').textContent = 'START';
+  document.getElementById('mainBtn').classList.remove('running');
+  document.getElementById('breakPanel').style.display = 'block';
+  rotateTip();
+  showMotivation();
+  updateStats();
+}
+
+function breakComplete() {
+  showToast('☀️ Break over — ready to focus?');
+  mode = 'focus';
+  remaining = totalMins * 60;
+  document.getElementById('modeBadge').textContent = '● Focus Mode';
+  document.getElementById('modeBadge').className = 'mode-badge focus';
+  document.getElementById('sessionLabel').textContent = 'focus session';
+  document.getElementById('progressArc').style.stroke = 'rgba(77,237,138,0.7)';
+  document.getElementById('breakPanel').style.display = 'none';
+  document.getElementById('btnIcon').textContent = '▶';
+  document.getElementById('btnText').textContent = 'START';
+  updateDisplay(); updateArc();
+}
+
+function skipToBreak() {
+  if (mode === 'focus' && remaining < totalMins * 60) sessionComplete();
+}
+
+function rotateTip() {
+  const t = tips[Math.floor(Math.random() * tips.length)];
+  document.getElementById('tipIcon').textContent = t.icon;
+  document.getElementById('tipText').textContent = t.text;
+  setTimeout(() => { if (mode === 'break') rotateTip(); }, 8000);
+}
+
+function showMotivation() {
+  const idx = Math.min(sessionsToday - 1, motivations.length - 1);
+  const m = motivations[idx];
+  document.getElementById('motIcon').textContent = m.icon;
+  document.getElementById('motMsg').textContent = m.msg;
+  document.getElementById('motSub').textContent = m.sub;
+  renderForest('forestBar', sessionsToday);
+  document.getElementById('motivPanel').style.display = 'block';
+}
+
+function renderForest(id, count) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  const treeEmojis = ['🌱','🌿','🌳','🌲','🏡'];
+  for (let i = 0; i < Math.min(count, 12); i++) {
+    const t = document.createElement('span');
+    t.className = 'tree grown';
+    t.textContent = treeEmojis[Math.min(Math.floor(i/3), 4)];
+    el.appendChild(t);
+  }
+  if (!count) el.innerHTML = '<span style="font-size:0.6rem;color:#2a4a36;letter-spacing:0.1em;">your forest awaits...</span>';
+}
+
+function updateStats() {
+  const today = Math.min(todayFocusMins + totalMins, weekData[6]);
+  document.getElementById('todayFocus').innerHTML = `${weekData[6]}<span class="stat-unit">min</span>`;
+  document.getElementById('lifetimeFocus').innerHTML = `${weekData.reduce((a,b)=>a+b,0)}<span class="stat-unit">min</span>`;
+  document.getElementById('sessionsCount').textContent = sessionsToday;
+  document.getElementById('streakCount').innerHTML = `${streak}<span class="stat-unit">days</span>`;
+  renderForest('statsForest', sessionsToday);
+  const msgs = ['Start focusing to grow your forest','Your forest is taking root','Your focus is blooming','A thriving FLOOOW forest'];
+  document.getElementById('statsMsg').textContent = msgs[Math.min(sessionsToday, msgs.length-1)];
+  renderWeekBars();
+}
+
+function renderWeekBars() {
+  const days = ['M','T','W','T','F','S','S'];
+  const el = document.getElementById('weekBars');
+  el.innerHTML = '';
+  const maxVal = Math.max(...weekData, 25);
+  weekData.forEach((val, i) => {
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    const h = Math.max(val/maxVal * 80, val > 0 ? 4 : 2);
+    col.innerHTML = `<div class="bar-fill" style="height:${h}px"></div><div class="bar-day">${days[i]}</div>`;
+    el.appendChild(col);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'stats') { updateStats(); renderWeekBars(); }
+}
+
+// Background particle/leaf canvas
+(function() {
+  const canvas = document.getElementById('bg');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function Particle() {
+    this.reset();
+  }
+  Particle.prototype.reset = function() {
+    this.x = Math.random() * W;
+    this.y = H + 20;
+    this.size = Math.random() * 4 + 2;
+    this.speed = Math.random() * 0.4 + 0.15;
+    this.opacity = Math.random() * 0.15 + 0.04;
+    this.drift = (Math.random() - 0.5) * 0.3;
+    this.angle = Math.random() * Math.PI * 2;
+    this.angleSpeed = (Math.random() - 0.5) * 0.008;
+  };
+  Particle.prototype.update = function() {
+    this.y -= this.speed;
+    this.x += this.drift;
+    this.angle += this.angleSpeed;
+    if (this.y < -20) this.reset();
+  };
+  Particle.prototype.draw = function(ctx) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+    ctx.globalAlpha = this.opacity;
+    ctx.fillStyle = '#4ded8a';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, this.size, this.size * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  for (let i = 0; i < 30; i++) {
+    const p = new Particle();
+    p.y = Math.random() * H;
+    particles.push(p);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // Radial gradient overlay
+    const grd = ctx.createRadialGradient(W*0.5, H*0.4, 0, W*0.5, H*0.5, H*0.7);
+    grd.addColorStop(0, 'rgba(15,35,20,0.0)');
+    grd.addColorStop(1, 'rgba(2,8,4,0.6)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, W, H);
+    particles.forEach(p => { p.update(); p.draw(ctx); });
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+})();
+
+// Init
+updateDisplay();
+updateArc();
+renderWeekBars();
+</script>
+</body>
+</html>
